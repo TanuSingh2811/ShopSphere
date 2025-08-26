@@ -1,35 +1,43 @@
+// -------------------- IMPORTS --------------------
+import dotenv from "dotenv";
+dotenv.config(); // 🔹 MUST be at the very top
+
 import express from "express";
 import cors from "cors";
-import "dotenv/config"
-import connectDB from "./config/mongodb.js";
-import connectCloudinary from "./config/cloudinary.js";
-import userRouter from "./routes/userRoute.js";
-import productRouter from "./routes/productRoute.js";
-import cartRouter from "./routes/cartRoute.js";
-import orderRouter from "./routes/orderRoute.js";
-//app config
-const app = express()
-const port= process.env.PORT || 4000
-connectDB()
-connectCloudinary()
+import path from "path";
 
+import connectDB from "./config/db.js";
+import cartRouter from "./routes/cartRouter.js";
+import productRouter from "./routes/productRouter.js";
+import userRouter from "./routes/userRouter.js";
+import orderRouter from "./routes/orderRouter.js";
 
-//middleware
-app.use(express.json())
-app.use(cors())
+// -------------------- INIT APP --------------------
+const app = express();
+const PORT = process.env.PORT || 4000;
 
-//api endpoint
-app.use("/api/user",userRouter)
-app.use("/api/product",productRouter)
-app.use("/api/cart",cartRouter)
-app.use("/api/order",orderRouter)
+// -------------------- MIDDLEWARE --------------------
+app.use(express.json());
+app.use(cors());
 
+// -------------------- API ROUTES --------------------
+app.use("/api/cart", cartRouter);
+app.use("/api/product", productRouter);
+app.use("/api/user", userRouter);
+app.use("/api/order", orderRouter);
 
+// -------------------- FRONTEND STATIC FILES --------------------
+const __dirname = path.resolve();
+app.use(express.static(path.join(__dirname, "/frontend/dist")));
 
-app.get("/",(req,res)=>{
-res.send("working")
-})
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "frontend", "dist", "index.html"));
+});
 
-app.listen(port ,()=>{
-    console.log("SERVER IS RUNNING ON PORT "+port)
-})
+// -------------------- CONNECT DB & START SERVER --------------------
+connectDB();
+
+// Debug: check that env vars are loaded
+console.log("Stripe Key Loaded:", process.env.STRIPE_SECRET_KEY ? "Yes" : "No");
+
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

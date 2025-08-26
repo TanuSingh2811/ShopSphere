@@ -34,50 +34,6 @@ const Placeorder = () => {
     phone: "",
   });
 
-  // const initPay = (order) => {
-  //   const options = {
-  //     key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-  //     amount: order.amount,
-  //     currency: order.currency,
-  //     name: "Order Payment",
-  //     description: "Order Payment",
-  //     order_id: order.id,
-  //     receipt: order.receipt,
-  //     handler: async (response) => {
-  //       console.log("Razorpay response:", response);
-  //       try {
-  //         const { data } = await axios.post(
-  //           backendURL + "/api/order/verifyRazorpay",
-  //           response,
-  //           { headers: { token } }
-  //         );
-
-  //         if (data.success) {
-  //           navigate("/orders");
-  //           setcartitems({});
-  //         }
-  //       } catch (error) {
-  //         console.log(error);
-  //         toast.error("Payment verification failed");
-  //       }
-  //       toast.success("Payment Successful!");
-  //       setcartitems({});
-  //       navigate("/orders");
-  //     },
-  //     prefill: {
-  //       name: `${formdata.firstName} ${formdata.lastName}`,
-  //       email: formdata.email,
-  //       contact: formdata.phone,
-  //     },
-  //     theme: {
-  //       color: "#3399cc",
-  //     },
-  //   };
-
-  //   const rzp = new window.Razorpay(options);
-  //   rzp.open();
-  // };
-
   const onChangeHandler = (event) => {
     const { name, value } = event.target;
     setFormdata((data) => ({ ...data, [name]: value }));
@@ -118,7 +74,8 @@ const Placeorder = () => {
             { headers: { token } }
           );
           if (codRes.data.success) {
-            setcartitems({});
+            setcartitems({}); // Cart clear
+            toast.success("Order placed successfully! Payment: COD (Unpaid)");
             navigate("/orders");
           } else {
             toast.error(codRes.data.message);
@@ -137,19 +94,6 @@ const Placeorder = () => {
             toast.error(stripeRes.data.message || "Stripe session failed");
           }
           break;
-
-        // case "razorpay":
-        //   const razorRes = await axios.post(
-        //     backendURL + "/api/order/razorpay",
-        //     orderData,
-        //     { headers: { token } }
-        //   );
-        //   if (razorRes.data.success) {
-        //     initPay(razorRes.data.order);
-        //   } else {
-        //     toast.error(razorRes.data.message || "Razorpay order failed");
-        //   }
-        //   break;
 
         default:
           toast.error("Invalid payment method selected");
@@ -202,12 +146,6 @@ const Placeorder = () => {
               <p className="min-w-3.5 h-3.5 border rounded-full"></p>
               <img className="h-5 mx-4" src={assets.stripe_logo} alt="stripe" />
             </div>
-
-            {/* Razorpay button commented */}
-            {/* <div onClick={() => setmethod("RAZORPAY")} className={`flex items-center gap-3 border p-2 px-3 cursor-pointer rounded-md ${method === "RAZORPAY" ? "bg-green-200" : ""}`}>
-              <p className="min-w-3.5 h-3.5 border rounded-full"></p>
-              <img className="h-5 mx-4" src={assets.razorpay_logo} alt="razorpay" />
-            </div> */}
 
             <div onClick={() => setmethod("COD")} className={`flex items-center gap-3 border p-2 px-3 cursor-pointer rounded-md ${method === "COD" ? "bg-green-200" : ""}`}>
               <p className="min-w-3.5 h-3.5 border rounded-full"></p>

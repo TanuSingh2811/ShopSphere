@@ -6,13 +6,15 @@ const getUserCart = async (req, res) => {
     const userId = req.userId;
 
     const userData = await userModel.findById(userId);
-    if (!userData) return res.status(404).json({ success: false, message: "User not found" });
+    if (!userData) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
 
     const cartData = userData.cartData || {};
     res.json({ success: true, cartData });
   } catch (error) {
-    console.log("Error in getUserCart:", error);
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error in getUserCart:", error);
+    res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };
 
@@ -27,7 +29,9 @@ const addToCart = async (req, res) => {
     }
 
     const userData = await userModel.findById(userId);
-    if (!userData) return res.status(404).json({ success: false, message: "User not found" });
+    if (!userData) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
 
     let cartData = userData.cartData || {};
 
@@ -35,11 +39,7 @@ const addToCart = async (req, res) => {
       cartData[itemId] = {};
     }
 
-    if (cartData[itemId][size]) {
-      cartData[itemId][size] += 1;
-    } else {
-      cartData[itemId][size] = 1;
-    }
+    cartData[itemId][size] = (cartData[itemId][size] || 0) + 1;
 
     await userModel.findByIdAndUpdate(userId, { cartData });
 
@@ -56,23 +56,26 @@ const updateCart = async (req, res) => {
     const { itemId, size, quantity } = req.body;
     const userId = req.userId;
 
+    if (!itemId || !size) {
+      return res.status(400).json({ success: false, message: "Missing itemId or size" });
+    }
+
     const userData = await userModel.findById(userId);
-    if (!userData) return res.status(404).json({ success: false, message: "User not found" });
+    if (!userData) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
 
     let cartData = userData.cartData || {};
-
-    if (!cartData[itemId]) {
-      cartData[itemId] = {};
-    }
+    if (!cartData[itemId]) cartData[itemId] = {};
 
     cartData[itemId][size] = quantity;
 
     await userModel.findByIdAndUpdate(userId, { cartData });
 
-    res.json({ success: true, message: "Cart Updated" });
+    res.json({ success: true, message: "Cart updated", cartData });
   } catch (error) {
     console.error("Error in updateCart:", error);
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };
 

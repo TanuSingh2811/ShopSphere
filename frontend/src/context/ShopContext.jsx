@@ -1,163 +1,154 @@
+/* eslint-disable react-refresh/only-export-components */
 /* eslint-disable react-hooks/exhaustive-deps */
-
 import { useNavigate } from "react-router-dom";
-import React, { useEffect } from "react";
-import { createContext, useState } from "react";
-//import { products } from "../assets/assets";
+import React, { useEffect, useState, createContext } from "react";
 import { toast } from "react-toastify";
 import axios from "axios";
-// eslint-disable-next-line react-refresh/only-export-components
+
 export const ShopContext = createContext();
 
 const ShopContextProvider = (props) => {
   const currency = "$";
   const delivery_fee = 10;
   const backendURL = import.meta.env.VITE_BACKEND_URL;
+
   const [token, setToken] = useState("");
-  const [search, setSearch] = useState(" ");
+  const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(true);
   const [cartitems, setcartitems] = useState({});
   const [products, setProducts] = useState([]);
   const navigate = useNavigate();
-  const addToCart = async (itemId, size) => {
-    if (!size) {
-      toast.error("Select product size");
-      return;
-    }
-    let cartData = structuredClone(cartitems);
 
-    if (cartData[itemId]) {
-      if (cartData[itemId][size]) {
-        cartData[itemId][size] += 1;
-      } else {
-        cartData[itemId][size] = 1;
-      }
-    } else {
-      cartData[itemId] = {};
-      cartData[itemId][size] = 1;
-    }
+  // ---------------- CART FUNCTIONS ----------------
+  const addToCart = async (itemId, size) => {
+    if (!size) return toast.error("Select product size");
+
+    let cartData = structuredClone(cartitems);
+    cartData[itemId] = cartData[itemId] || {};
+    cartData[itemId][size] = (cartData[itemId][size] || 0) + 1;
 
     setcartitems(cartData);
-    if(token){
-      try{
-        await axios.post(backendURL+"/api/cart/add",{itemId,size},{headers:{token}})
-      }catch(error)
-      {
-console.log(error)
-toast.error(error.message)
+
+    if (token) {
+      try {
+        await axios.post(
+          `${backendURL}/api/cart/add`,
+          { itemId, size },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+      } catch (error) {
+        console.error(error);
+        toast.error("Failed to update cart");
       }
+    } else {
+      localStorage.setItem("cart", JSON.stringify(cartData)); // guest user
+    }
+  };
+
+  const updateQuantity = async (itemId, size, quantity) => {
+    let cartData = structuredClone(cartitems);
+    cartData[itemId][size] = quantity;
+    setcartitems(cartData);
+
+    if (token) {
+      try {
+        await axios.post(
+          `${backendURL}/api/cart/update`,
+          { itemId, size, quantity },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+      } catch (error) {
+        console.error(error);
+        toast.error("Failed to update quantity");
+      }
+    } else {
+      localStorage.setItem("cart", JSON.stringify(cartData)); // guest user
     }
   };
 
   const getCartCount = () => {
-    let totalCount = 0;
-
-    for (let items in cartitems) {
-      for (let size in cartitems[items]) {
-        try {
-          if (cartitems[items][size] > 0) {
-            totalCount += cartitems[items][size];
-          }
-        } catch (error) {
-          console.error(error);
-        }
-      }
-    }
-
-    return totalCount;
+    return Object.values(cartitems).reduce((count, sizes) => {
+      return (
+        count +
+        Object.values(sizes).reduce((sum, qty) => sum + (qty || 0), 0)
+      );
+    }, 0);
   };
-
-  const updateQuantity = async (itemId, size, quantity) => {
-    let cartdata = structuredClone(cartitems);
-    cartdata[itemId][size] = quantity;
-    setcartitems(cartdata);
-     if(token){
-      try{
-        await axios.post(backendURL+"/api/cart/update",{itemId,size,quantity},{headers:{token}})
-      }catch(error)
-      {
-console.log(error)
-toast.error(error.message)
-      }
-    }
-  };
-  const getUserCart = async (token) => {
-  
-
-  try {
-    const response = await axios.post(
-      backendURL + "/api/cart/get",
-      {}, 
-      {
-        headers: {
-          token: token, 
-        },
-      }
-    );
-
-    if (response.data.success) {
-      setcartitems(response.data.cartData);
-    } else {
-      toast.error("Failed to fetch cart");
-    }
-  } catch (error) {
-    console.error(error);
-    toast.error(error.message);
-  }
-};
 
   const getCartAmount = () => {
-  let totalAmount = 0;
+    return Object.entries(cartitems).reduce((total, [itemId, sizes]) => {
+      const itemInfo = products.find((p) => p._id === itemId);
+      if (!itemInfo) return total;
+      return (
+        total +
+        Object.entries(sizes).reduce(
+          (sum, [, qty]) => sum + itemInfo.price * qty,
+          0
+        )
+      );
+    }, 0);
+  };
 
-  for (const item in cartitems) {
-    const itemInfo = products.find((product) => product._id === item);
-
-    if (!itemInfo) continue; 
-
-    for (const size in cartitems[item]) {
-      const quantity = cartitems[item][size];
-      if (quantity > 0) {
-        totalAmount += itemInfo.price * quantity;
-      }
-    }
-  }
-
-  return totalAmount;
-};
-
-useEffect(() => {
-  console.log("cartitems before render", cartitems);
-}, [cartitems]);
-
-  const getProductDate = async () => {
+  const getUserCart = async (userToken) => {
     try {
-      const response = await axios.get(backendURL + "/api/product/list");
+      const response = await axios.post(
+        `${backendURL}/api/cart/get`,
+        {},
+        { headers: { Authorization: `Bearer ${userToken}` } }
+      );
+
+      if (response.data.success) {
+        setcartitems(response.data.cartData || {});
+      } else {
+        toast.error("Failed to fetch cart");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Error fetching cart");
+    }
+  };
+
+  // ---------------- PRODUCT FETCH ----------------
+  const getProductData = async () => {
+    try {
+      const response = await axios.get(`${backendURL}/api/product/list`);
       if (response.data.success) {
         setProducts(response.data.products);
       } else {
         toast.error(response.data.message);
       }
     } catch (error) {
-      console.log(error);
-      toast.error(error.message);
+      console.error(error);
+      toast.error("Error fetching products");
     }
   };
+
+  // ---------------- USE EFFECTS ----------------
   useEffect(() => {
-    getProductDate();
+    getProductData();
   }, []);
+
   useEffect(() => {
-  const savedToken = localStorage.getItem("token");
-  if (savedToken) {
-    setToken(savedToken);
-  }
-}, []);
+    const savedToken = localStorage.getItem("token");
 
-useEffect(() => {
-  if (token) {
-    getUserCart(token);
-  }
-}, [token]);
+    if (savedToken) {
+      setToken(savedToken);
+      getUserCart(savedToken); // ✅ only from backend if logged in
+    } else {
+      const savedCart = localStorage.getItem("cart");
+      if (savedCart) {
+        setcartitems(JSON.parse(savedCart)); // ✅ only guest user
+      }
+    }
+  }, []);
 
+  useEffect(() => {
+    if (token) {
+      localStorage.setItem("token", token);
+    }
+  }, [token]);
+
+  // ---------------- CONTEXT VALUE ----------------
   const value = {
     getCartAmount,
     updateQuantity,
