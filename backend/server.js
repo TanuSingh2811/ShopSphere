@@ -37,7 +37,4 @@ app.get("*", (req, res) => {
 // -------------------- CONNECT DB & START SERVER --------------------
 connectDB();
 
-// Debug: check that env vars are loaded
-console.log("Stripe Key Loaded:", process.env.STRIPE_SECRET_KEY ? "Yes" : "No");
-
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

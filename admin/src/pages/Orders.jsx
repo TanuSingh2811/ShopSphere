@@ -12,7 +12,7 @@ const Orders = ({ token }) => {
       const response = await axios.post(
         `${backendUrl}/api/order/list`,
         {},
-        { headers: { token } }
+        { headers: { Authorization: `Bearer ${token}` } } // ✅ FIXED
       );
       setOrders(response.data.orders.reverse());
     } catch (err) {
@@ -23,20 +23,20 @@ const Orders = ({ token }) => {
 
   useEffect(() => {
     fetchAllOrders();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const statusHandler = async (event, orderId) => {
     const newStatus = event.target.value;
     try {
       const response = await axios.post(
-        backendUrl + "/api/order/status",
+        `${backendUrl}/api/order/status`,
         { orderId, status: newStatus },
-        { headers: { token } }
+        { headers: { Authorization: `Bearer ${token}` } } // ✅ FIXED
       );
 
       if (response.data.success) {
-        await fetchAllOrders(); 
+        await fetchAllOrders();
         toast.success("Status updated successfully");
       } else {
         toast.error(response.data.message || "Failed to update status");
